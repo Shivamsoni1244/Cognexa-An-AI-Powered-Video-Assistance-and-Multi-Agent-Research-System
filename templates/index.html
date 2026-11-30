@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+
+{% block title %}Cognexa — Video Intelligence & Multi-Agent Research{% endblock %}
+{% block page_id %}home{% endblock %}
+
+{% block content %}
+<section class="hero-section">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <span class="kicker">
+        <span class="pulse-dot"></span>
+        Cognexa Intelligence Platform
+      </span>
+      <h1 style="font-size: clamp(2.5rem, 5vw, 4rem);">
+        Less noise.<br />
+        <span class="accent-text" style="font-size: clamp(2.5rem, 5vw, 4rem);">More intelligence.</span>
+      </h1>
+      <p style="font-size: 1.15rem;">
+        Distill long-form video into transcripts, decisions, and interactive Q&amp;A, or run a four-agent research workflow to produce structured, cited reports.
+      </p>
+    </div>
+
+    <div class="hero-visual-card" aria-hidden="true">
+      <div class="hero-visual-top">
+        <span>SIGNAL PIPELINE</span>
+        <span class="badge badge-accent">ACTIVE</span>
+      </div>
+      <div class="waveform-bars" id="heroWaveform"></div>
+      <div class="hero-visual-foot">
+        <span>Audio &rarr; Transcript &rarr; Insights</span>
+        <span class="accent-text">RAG + 4-Agent Core</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="workspaces-section">
+  <div class="container">
+    <div class="workspaces-header">
+      <span class="kicker">Workspaces</span>
+      <h2>Choose a workspace</h2>
+    </div>
+
+    <div class="workspaces-grid">
+      <article class="card card-interactive workspace-card">
+        <div>
+          <div class="workspace-card-top">
+            <div class="workspace-icon">
+              <svg class="svg-ico" viewBox="0 0 20 20" style="width:18px;height:18px">
+                <rect x="2.5" y="4.5" width="11" height="11" rx="2" />
+                <path d="M13.5 8l4-2v8l-4-2" />
+              </svg>
+            </div>
+            <span class="badge badge-accent">Video &amp; Audio</span>
+          </div>
+          <h3>AI Video Assistant</h3>
+          <p>
+            Submit a YouTube link or upload a video/audio file in English or Hinglish. Extract a clean transcript, summary, action items, key decisions, open questions, and chat directly with the content.
+          </p>
+        </div>
+        <a href="{{ url_for('video') }}" class="btn btn-primary btn-block">
+          Open Video Assistant
+          <svg class="svg-ico" viewBox="0 0 16 16" style="width:14px;height:14px;stroke:#fff">
+            <path d="M3 8h10M9 4l4 4-4 4" />
+          </svg>
+        </a>
+      </article>
+
+      <article class="card card-interactive workspace-card">
+        <div>
+          <div class="workspace-card-top">
+            <div class="workspace-icon">
+              <svg class="svg-ico" viewBox="0 0 20 20" style="width:18px;height:18px">
+                <circle cx="8.5" cy="8.5" r="5" />
+                <path d="M12.5 12.5L17 17" />
+              </svg>
+            </div>
+            <span class="badge badge-muted">Four-Agent System</span>
+          </div>
+          <h3>Multi-Agent Research</h3>
+          <p>
+            Enter any research question to orchestrate Searching, Reading, Writing, and Reviewing agents. Receive a structured final report backed by cited sources and a critic evaluation.
+          </p>
+        </div>
+        <a href="{{ url_for('research') }}" class="btn btn-secondary btn-block">
+          Open Research Workspace
+          <svg class="svg-ico" viewBox="0 0 16 16" style="width:14px;height:14px">
+            <path d="M3 8h10M9 4l4 4-4 4" />
+          </svg>
+        </a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="container">
+  <div class="pillars-strip">
+    <div class="pillar-item">
+      <h4>English &amp; Hinglish Transcription</h4>
+      <p>Process YouTube links or uploaded media into clean, timestamped transcripts.</p>
+    </div>
+    <div class="pillar-item">
+      <h4>Grounded Video Chat</h4>
+      <p>Ask follow-up questions inside the Video Assistant backed by retrieved transcript context.</p>
+    </div>
+    <div class="pillar-item">
+      <h4>Reviewed Research Synthesis</h4>
+      <p>Every research report includes cited web sources and an independent critic assessment.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block page_js %}
+<script>
+  (function () {
+    const wave = document.getElementById('heroWaveform');
+    if (!wave) return;
+    const heights = [22, 42, 68, 36, 84, 54, 96, 62, 40, 78, 92, 48, 70, 34, 58, 28];
+    wave.innerHTML = heights
+      .map((h, i) => `<span class="waveform-bar" style="height:${h}%;animation-delay:${(i * 0.08).toFixed(2)}s"></span>`)
+      .join('');
+  })();
+</script>
+{% endblock %}

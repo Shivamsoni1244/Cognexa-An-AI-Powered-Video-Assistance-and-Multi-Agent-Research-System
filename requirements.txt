@@ -1,0 +1,70 @@
+# ── Combined Cognexa requirements ─────────────────────────────────────────────
+# Merged from AI Video Assistant and Multi-Agent Research System.
+# Exact duplicates removed; where a package appeared with different version
+# bounds, the stricter (higher) lower bound was kept so both projects are satisfied.
+
+# ── Audio / Video acquisition (AI Video Assistant) ────────────────────────────
+yt-dlp>=2024.4.9
+pydub>=0.25.1
+ffmpeg-python>=0.2.0
+
+# ── Speech-to-Text (AI Video Assistant) ───────────────────────────────────────
+openai-whisper>=20231117
+torch>=2.2.0
+torchaudio>=2.2.0
+
+# ── Translation (AI Video Assistant) ──────────────────────────────────────────
+deep-translator>=1.11.4
+
+# ── LLM Orchestration — LangChain (shared) ────────────────────────────────────
+langchain>=0.2.0
+langchain-core>=0.2.0
+langchain-community>=0.2.0
+langchain-groq>=0.1.0
+langchain-openai>=0.1.0
+
+# ── Research LLMs / tools (Multi-Agent Research System) ───────────────────────
+openai>=1.30.0
+tavily-python>=0.3.0
+beautifulsoup4>=4.12.0
+lxml>=5.0.0
+
+# ── RAG / Vector (AI Video Assistant) ─────────────────────────────────────────
+chromadb>=0.5.0
+sentence-transformers>=3.0.0
+langchain-huggingface>=0.0.3
+huggingface-hub>=0.23.0
+tiktoken>=0.7.0
+
+# ── Streamlit UI (AI Video Assistant) ─────────────────────────────────────────
+streamlit>=1.35.0
+streamlit-extras>=0.4.0
+watchdog>=4.0.0
+
+# ── PDF & TXT Export (AI Video Assistant) ─────────────────────────────────────
+reportlab>=4.2.0
+fpdf2>=2.7.9
+
+# ── Utilities (shared) ────────────────────────────────────────────────────────
+python-dotenv>=1.0.0
+
+# ── Flask UI (visual inspection) ──────────────────────────────────────────────
+flask>=3.0.0
+numpy>=1.26.0
+tqdm>=4.66.0
+requests>=2.32.0
+
+# ── Research System extras ────────────────────────────────────────────────────
+aiohttp>=3.9.0
+pandas>=2.0.0
+rich>=13.7.0
+tenacity>=8.2.0
+orjson>=3.9.0
+pydantic>=2.5.0
+html5lib>=1.1
+
+# ── Required imports not pinned in original requirements files ────────────────
+# langchain-google-genai: imported by agents/agents.py (ChatGoogleGenerativeAI)
+# langchain-chroma:       imported by core/vector_store.py (Chroma)
+langchain-google-genai
+langchain-chroma

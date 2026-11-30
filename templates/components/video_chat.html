@@ -1,0 +1,45 @@
+<aside class="card chat-card" aria-label="Video Assistant Chatbot">
+  <div class="chat-header">
+    <div class="chat-header-title">
+      <span class="chat-status-dot" id="chatStatusDot"></span>
+      <div>
+        <h3>Video Q&amp;A</h3>
+        <small id="chatSubtitle">Waiting for analyzed video</small>
+      </div>
+    </div>
+    <button type="button" class="btn btn-ghost btn-icon btn-sm" id="clearChatBtn" title="Clear chat">
+      <svg class="svg-ico" viewBox="0 0 16 16" style="width:14px;height:14px">
+        <path d="M3 4.5h10M6 4.5V3h4v1.5M5 4.5l.5 8h5l.5-8" />
+      </svg>
+    </button>
+  </div>
+
+  <div class="chat-messages" id="chatMessages">
+    <div class="chat-msg bot">
+      <div class="chat-msg-role">Cognexa Assistant</div>
+      Analyze a YouTube URL or upload an audio/video file to ask questions grounded in the transcript.
+    </div>
+  </div>
+
+  <div class="chat-footer">
+    <div class="chat-prompts" id="chatPrompts">
+      <button type="button" class="prompt-chip" data-prompt="Summarize the main points of this video.">Main points</button>
+      <button type="button" class="prompt-chip" data-prompt="What action items were discussed?">Action items</button>
+      <button type="button" class="prompt-chip" data-prompt="Which key decisions were made?">Key decisions</button>
+    </div>
+    <form class="chat-form" id="chatForm">
+      <input
+        type="text"
+        class="input"
+        id="chatInput"
+        placeholder="Ask a question about the video..."
+        autocomplete="off"
+      />
+      <button type="submit" class="btn btn-primary btn-icon" aria-label="Send message">
+        <svg class="svg-ico" viewBox="0 0 16 16" style="width:14px;height:14px;stroke:#fff">
+          <path d="M2.5 8h11M9 3.5L13.5 8 9 12.5" />
+        </svg>
+      </button>
+    </form>
+  </div>
+</aside>

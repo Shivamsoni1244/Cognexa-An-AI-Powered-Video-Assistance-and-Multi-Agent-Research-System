@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Cognexa — Video Intelligence & Multi-Agent Research{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='assets/logo.svg') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  {% block page_css %}{% endblock %}
+</head>
+<body data-page="{% block page_id %}home{% endblock %}">
+  {% include 'components/navbar.html' %}
+  {% include 'components/toast.html' %}
+
+  <main class="page-main">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% include 'components/footer.html' %}
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block page_js %}{% endblock %}
+</body>
+</html>

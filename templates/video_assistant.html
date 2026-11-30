@@ -1,0 +1,296 @@
+{% extends 'base.html' %}
+
+{% block title %}Video Assistant — Cognexa{% endblock %}
+{% block page_id %}video{% endblock %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/video.css') }}" />
+{% endblock %}
+
+{% block content %}
+<div class="container video-workspace">
+  <header class="workspace-head">
+    <button type="button" class="btn btn-secondary btn-sm hidden" id="newAnalysisBtn">New Analysis</button>
+  </header>
+
+  <div class="video-grid">
+    <!-- Left Column: Introduction -->
+    <div class="intro-column" id="introColumn">
+      <span class="kicker">Video Assistant</span>
+      <h1 id="videoPageTitle">Every conversation, distilled to clarity.</h1>
+      <p id="videoPageSubtitle">Provide a YouTube URL or upload a local video or audio file to generate structured insights and ask follow-up questions.</p>
+
+      <!-- Feature Card -->
+      <section class="card feature-card">
+        <div class="feature-card-header">
+          <h3>Explore What Cognexa Can Do</h3>
+        </div>
+        <div class="feature-list">
+          <div class="feature-item" data-feature="summary">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+              </svg>
+            </div>
+            <div class="feature-content">
+              <h4>Smart Summaries</h4>
+              <p>Concise summaries that capture the main ideas and important information from your uploaded content.</p>
+              <div class="feature-detail hidden">
+                Generate executive-level summaries that distill lengthy videos and audio recordings into key takeaways. Perfect for quickly understanding long-form content without watching or listening to the entire file.
+              </div>
+            </div>
+          </div>
+          <div class="feature-item" data-feature="insights">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/>
+                <path d="M12 6l0 12M6 12l12 0" stroke="currentColor" stroke-width="2"/>
+              </svg>
+            </div>
+            <div class="feature-content">
+              <h4>Key Insights</h4>
+              <p>Identify important topics, observations, takeaways and relevant information from your content.</p>
+              <div class="feature-detail hidden">
+                Surface the most important observations and themes discussed in your media. Cognexa analyzes patterns and highlights key moments worth your attention.
+              </div>
+            </div>
+          </div>
+          <div class="feature-item" data-feature="extraction">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 7H3v14h19v-14zM13 2L9 7l4 4 6-6z"/>
+              </svg>
+            </div>
+            <div class="feature-content">
+              <h4>Content Extraction</h4>
+              <p>Extract key points, action items, decisions, questions and other relevant details when present.</p>
+              <div class="feature-detail hidden">
+                Automatically pull out action items, key decisions, open questions, and other structured details from your uploaded video or audio content.
+              </div>
+            </div>
+          </div>
+          <div class="feature-item" data-feature="chat">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.5 8.5 0 01-3.8-.9L3 21l1.9-5.7a8.5 8.5 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.5 8.5 0 013.8.9 8.5 8.5 0 011.1 4.7 8.4 8.4 0 01-1.1 3.5z"/>
+                <line x1="23" y1="11.5" x2="17" y2="11.5"/>
+              </svg>
+            </div>
+            <div class="feature-content">
+              <h4>Ask Anything</h4>
+              <p>Ask follow-up questions about your uploaded video or audio through the transcript-based RAG chatbot.</p>
+              <div class="feature-detail hidden">
+                After processing your content, use the integrated chatbot to ask specific questions grounded directly in your transcript. Get answers with references to the source material.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Right Column: Upload Panel -->
+    <div class="upload-column" id="uploadColumn">
+      <section id="videoInputState" class="card input-card">
+        <div class="input-card-body">
+          <label for="youtubeUrlInput" class="field-label">YouTube URL</label>
+          <input
+            type="url"
+            id="youtubeUrlInput"
+            class="input"
+            placeholder="https://www.youtube.com/watch?v=..."
+          />
+        </div>
+
+        <div class="or-divider">or</div>
+
+        <div class="input-card-body">
+          <label class="field-label">Upload Video or Audio File</label>
+          <div class="dropzone" id="videoDropzone" tabindex="0" role="button" aria-label="Upload video or audio file">
+            <input type="file" id="videoFileInput" accept="video/*,audio/*" class="hidden" />
+            <div class="dropzone-inner">
+              <div class="dropzone-meta">
+                <div class="dropzone-icon">
+                  <svg class="svg-ico" viewBox="0 0 20 20" style="width:17px;height:17px">
+                    <path d="M10 13V3.5M6.5 7L10 3.5 13.5 7" />
+                    <path d="M3.5 13.5v2a1.5 1.5 0 001.5 1.5h10a1.5 1.5 0 001.5-1.5v-2" />
+                  </svg>
+                </div>
+                <div>
+                  <div class="dropzone-title" id="dropzoneTitle">Drop a file here or browse</div>
+                  <div class="dropzone-sub" id="dropzoneSub">MP4, MOV, MKV, WAV, MP3</div>
+                </div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="browseFileBtn">Choose File</button>
+            </div>
+          </div>
+
+          <div id="selectedFilePill" class="file-pill hidden" style="margin-top:10px">
+            <span id="selectedFileName"></span>
+            <button type="button" class="file-clear" id="clearFileBtn" aria-label="Remove selected file">&times;</button>
+          </div>
+        </div>
+
+        <div id="videoErrorBanner" class="error-banner hidden" role="alert">
+          <div>
+            <strong>Unable to start analysis</strong>
+            <span id="videoErrorMessage">Enter a valid YouTube URL or select a local video/audio file.</span>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="dismissVideoErrorBtn">Dismiss</button>
+        </div>
+
+        <div class="input-footer">
+          <div>
+            <span class="field-label" style="margin-bottom:6px">Transcription Language</span>
+            <div class="lang-toggle" id="languageToggle" role="group" aria-label="Language selection">
+              <button type="button" class="chip active" data-lang="English">English</button>
+              <button type="button" class="chip" data-lang="Hinglish">Hinglish</button>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary" id="analyzeVideoBtn">
+            Analyze Video
+            <svg class="svg-ico" viewBox="0 0 16 16" style="width:14px;height:14px;stroke:#fff">
+              <path d="M3 8h10M9 4l4 4-4 4" />
+            </svg>
+          </button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- STATE 2: Processing / Loading -->
+  <section id="videoProcessingState" class="hidden">
+    <div class="processing-container">
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div class="progress-status">
+            <div class="spinner"></div>
+            <div>
+              <h3 id="videoProcHeadline">Extracting audio track</h3>
+              <p id="videoProcSource" style="font-size:0.76rem"></p>
+            </div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="cancelVideoProcBtn">Cancel</button>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="videoProgressBar"></div>
+        </div>
+        <div class="progress-meta">
+          <span id="videoProgressLabel">Stage 1 of 4</span>
+          <span id="videoProgressPct">0%</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-label">Processing Pipeline</div>
+        <div class="pipeline-steps" id="videoPipelineSteps">
+          <div class="pipeline-step pending" data-vstep="0">
+            <div class="step-marker">01</div>
+            <div class="step-info">
+              <div class="step-title">Audio Processing</div>
+              <div class="step-desc">Downloading stream and segmenting audio chunks</div>
+            </div>
+            <span class="step-state">Pending</span>
+          </div>
+          <div class="pipeline-step pending" data-vstep="1">
+            <div class="step-marker">02</div>
+            <div class="step-info">
+              <div class="step-title">Speech Transcription</div>
+              <div class="step-desc">Generating timestamped transcript in selected language</div>
+            </div>
+            <span class="step-state">Pending</span>
+          </div>
+          <div class="pipeline-step pending" data-vstep="2">
+            <div class="step-marker">03</div>
+            <div class="step-info">
+              <div class="step-title">Summary &amp; Extraction</div>
+              <div class="step-desc">Identifying summary, action items, decisions, and questions</div>
+            </div>
+            <span class="step-state">Pending</span>
+          </div>
+          <div class="pipeline-step pending" data-vstep="3">
+            <div class="step-marker">04</div>
+            <div class="step-info">
+              <div class="step-title">RAG Index Ready</div>
+              <div class="step-desc">Preparing transcript embeddings for Video Q&amp;A</div>
+            </div>
+            <span class="step-state">Pending</span>
+          </div>
+        </div>
+      </div>
+
+      <section class="card card-accent" id="videoActiveStageCard">
+        <div class="section-label" style="color:var(--accent-bright)">Active Stage</div>
+        <h3 id="activeStageTitle">Audio Processing</h3>
+        <p id="activeStageDetail" style="margin-top:6px;font-size:0.8rem">Preparing audio stream and splitting segments for transcription.</p>
+      </section>
+    </div>
+  </section>
+
+  <!-- STATE 3: Results / Success -->
+  <section id="videoResultsState" class="results-layout hidden">
+    <div class="results-header-bar">
+      <div class="results-meta-row">
+        <span class="badge badge-success">Analysis Complete</span>
+        <span class="badge badge-accent" id="resultLangBadge">English</span>
+        <span class="badge badge-muted" id="resultDurationBadge">18:42</span>
+      </div>
+    </div>
+
+    <div class="results-grid">
+      <!-- Left Panel: Analysis Results -->
+      <div class="results-left">
+        <article class="card">
+          <div class="card-head">
+            <h3>Summary</h3>
+            <button type="button" class="btn btn-ghost btn-sm" id="copySummaryBtn">Copy</button>
+          </div>
+          <p class="summary-body" id="videoSummaryText"></p>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h3>Action Items</h3>
+            <span class="badge badge-muted" id="actionItemsCount">0 items</span>
+          </div>
+          <div class="action-list" id="videoActionItems"></div>
+        </article>
+
+        <div class="insight-columns">
+          <article class="card">
+            <div class="card-head">
+              <h3>Key Decisions</h3>
+            </div>
+            <ul class="bullet-list" id="videoDecisionsList"></ul>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h3>Open Questions</h3>
+            </div>
+            <ul class="bullet-list" id="videoQuestionsList"></ul>
+          </article>
+        </div>
+
+        <article class="card">
+          <div class="card-head">
+            <h3>Transcript</h3>
+            <button type="button" class="btn btn-ghost btn-sm" id="copyTranscriptBtn">Copy Transcript</button>
+          </div>
+          <div class="transcript-box" id="videoTranscriptList"></div>
+        </article>
+      </div>
+
+      <!-- Right Panel: Video Q&A Chatbot -->
+      <div class="results-right">
+        <div id="videoChatContainer" class="results-chat-sticky">
+          {% include 'components/video_chat.html' %}
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script src="{{ url_for('static', filename='js/video.js') }}"></script>
+{% endblock %}

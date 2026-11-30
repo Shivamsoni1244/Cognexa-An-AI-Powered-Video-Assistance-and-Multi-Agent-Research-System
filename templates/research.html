@@ -1,0 +1,253 @@
+{% extends 'base.html' %}
+
+{% block title %}Multi-Agent Research — Cognexa{% endblock %}
+{% block page_id %}research{% endblock %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/research.css') }}" />
+{% endblock %}
+
+{% block content %}
+<div class="container research-workspace">
+  <header class="workspace-head">
+    <div>
+      <span class="kicker">Multi-Agent Research</span>
+      <h1 id="researchPageTitle">One question. A deep, cited synthesis.</h1>
+      <p id="researchPageSubtitle">Four specialized agents search, read, draft, and review to deliver a verified report on any topic.</p>
+    </div>
+    <button type="button" class="btn btn-secondary btn-sm hidden" id="newResearchBtn">New Research</button>
+  </header>
+
+  <!-- STATE 1: Input / Empty -->
+  <section id="researchInputState" class="research-grid">
+    <div>
+      <div class="card topic-form-card">
+        <div>
+          <label for="researchTopicInput" class="field-label">Research Topic</label>
+          <textarea
+            id="researchTopicInput"
+            class="input"
+            rows="4"
+            placeholder="Enter a topic or research question, e.g., Solid-state battery breakthroughs and grid storage viability..."
+          ></textarea>
+        </div>
+
+        <div id="researchErrorBanner" class="error-banner hidden" role="alert">
+          <div>
+            <strong>Topic Required</strong>
+            <span id="researchErrorMessage">Enter a specific research topic (at least 5 characters) to start the pipeline.</span>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="dismissResearchErrorBtn">Dismiss</button>
+        </div>
+
+        <div class="topic-actions">
+          <span class="topic-hint">Runs Searching &rarr; Reading &rarr; Writing &rarr; Reviewing</span>
+          <button type="button" class="btn btn-primary" id="startResearchBtn">
+            Start Research
+            <svg class="svg-ico" viewBox="0 0 16 16" style="width:14px;height:14px;stroke:#fff">
+              <path d="M3 8h10M9 4l4 4-4 4" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="topic-suggestions">
+        <span class="section-label" style="margin:0 4px 0 0">Examples:</span>
+        <button type="button" class="chip" data-topic="Impact of small modular reactors on industrial decarbonization">Small modular reactors</button>
+        <button type="button" class="chip" data-topic="Enterprise adoption of retrieval-augmented generation architectures">Enterprise RAG systems</button>
+        <button type="button" class="chip" data-topic="Clinical progress in CRISPR base editing therapies">CRISPR base editing</button>
+      </div>
+    </div>
+
+    <aside class="card card-accent">
+      <div class="section-label" style="color:var(--accent-bright)">Agent Workflow</div>
+      <div class="agent-overview-list">
+        <div class="agent-overview-row">
+          <span class="agent-idx">01</span>
+          <div>
+            <h4>Searching</h4>
+            <p>Queries web search tools for recent, high-signal references.</p>
+          </div>
+        </div>
+        <div class="agent-overview-row">
+          <span class="agent-idx">02</span>
+          <div>
+            <h4>Reading</h4>
+            <p>Scrapes and extracts detailed context from primary URLs.</p>
+          </div>
+        </div>
+        <div class="agent-overview-row">
+          <span class="agent-idx">03</span>
+          <div>
+            <h4>Writing</h4>
+            <p>Synthesizes findings into a structured report with citations.</p>
+          </div>
+        </div>
+        <div class="agent-overview-row">
+          <span class="agent-idx">04</span>
+          <div>
+            <h4>Reviewing</h4>
+            <p>Critic agent scores accuracy, coverage, and balance.</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- STATE 2: Progress / Loading -->
+  <section id="researchProgressState" class="hidden">
+    <div class="card research-progress-top">
+      <div class="progress-card-top">
+        <div class="progress-status">
+          <div class="spinner"></div>
+          <div>
+            <h3 id="researchProcTitle">Searching web sources</h3>
+            <p id="researchProcTopic" style="font-size:0.78rem"></p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="cancelResearchBtn">Cancel</button>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="researchProgressBar"></div>
+      </div>
+      <div class="progress-meta">
+        <span id="researchProgressLabel">Step 1 of 4</span>
+        <span id="researchProgressPct">0%</span>
+      </div>
+    </div>
+
+    <div class="research-grid">
+      <div class="card">
+        <div class="section-label">Pipeline Stages</div>
+        <div class="pipeline-steps" id="researchPipelineSteps">
+          <div class="pipeline-step pending" data-rstep="0">
+            <div class="step-marker">01</div>
+            <div class="step-info">
+              <div class="step-title">Searching</div>
+              <div class="step-desc">Discovering relevant articles, reports, and documentation</div>
+            </div>
+            <span class="step-state">Pending</span>
+          </div>
+          <div class="pipeline-step pending" data-rstep="1">
+            <div class="step-marker">02</div>
+            <div class="step-info">
+              <div class="step-title">Reading</div>
+              <div class="step-desc">Scraping and parsing primary source pages</div>
+            </div>
+            <span class="step-state">Pending</span>
+          </div>
+          <div class="pipeline-step pending" data-rstep="2">
+            <div class="step-marker">03</div>
+            <div class="step-info">
+              <div class="step-title">Writing</div>
+              <div class="step-desc">Drafting structured multi-section research report</div>
+            </div>
+            <span class="step-state">Pending</span>
+          </div>
+          <div class="pipeline-step pending" data-rstep="3">
+            <div class="step-marker">04</div>
+            <div class="step-info">
+              <div class="step-title">Reviewing</div>
+              <div class="step-desc">Critic agent evaluating factual rigor and completeness</div>
+            </div>
+            <span class="step-state">Pending</span>
+          </div>
+        </div>
+      </div>
+
+      <aside class="card card-accent">
+        <div class="section-label" style="color:var(--accent-bright)">Live Agent Activity</div>
+        <div class="agent-log-box" id="researchAgentLog"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- STATE 3: Results / Success -->
+  <section id="researchResultsState" class="hidden">
+    <div class="results-header-bar" style="margin-bottom:16px">
+      <div class="results-meta-row">
+        <span class="badge badge-success">Report Verified</span>
+        <span class="badge badge-muted" id="sourcesCountBadge">6 Sources</span>
+        <span class="badge badge-accent" id="criticScoreBadge">Score 8.8 / 10</span>
+      </div>
+    </div>
+
+    <div class="research-grid">
+      <!-- Left: Structured Final Report & Sources -->
+      <div>
+        <article class="card report-card" id="finalReportArticle">
+          <div class="report-section">
+            <h3><span class="report-section-num">01</span>Executive Summary</h3>
+            <p id="reportExecSummary"></p>
+          </div>
+
+          <div class="findings-callout">
+            <h4>Key Findings</h4>
+            <ul class="report-bullets" id="reportKeyFindings"></ul>
+          </div>
+
+          <div class="report-section">
+            <h3><span class="report-section-num">02</span>Detailed Analysis</h3>
+            <p id="reportAnalysis"></p>
+          </div>
+
+          <div class="report-section">
+            <h3><span class="report-section-num">03</span>Conclusions &amp; Outlook</h3>
+            <p id="reportConclusion"></p>
+          </div>
+        </article>
+
+        <section class="card sources-card">
+          <div class="card-head">
+            <h3>Sources</h3>
+            <span class="badge badge-muted" id="sourcesHeaderCount">6 References</span>
+          </div>
+          <div class="sources-list" id="researchSourcesList"></div>
+        </section>
+      </div>
+
+      <!-- Right: Critic Evaluation & Actions -->
+      <aside class="critic-stack">
+        <section class="card card-accent">
+          <div class="card-head">
+            <h3>Critic Evaluation</h3>
+            <span class="badge badge-success" id="criticVerdictBadge">Approved</span>
+          </div>
+
+          <div class="critic-score-row">
+            <div class="critic-score-val" id="criticScoreValue">8.8<span> / 10</span></div>
+            <span class="badge badge-muted">Independent Review</span>
+          </div>
+
+          <div class="critic-bars" id="criticBars"></div>
+
+          <div class="critic-subblock">
+            <h4>Strengths</h4>
+            <ul class="critic-list" id="criticStrengths"></ul>
+          </div>
+
+          <div class="critic-subblock">
+            <h4>Improvements</h4>
+            <ul class="critic-list" id="criticWeaknesses"></ul>
+          </div>
+        </section>
+
+        <section class="card card-accent">
+          <div class="section-label" style="color:var(--accent-bright)">Reviewer Verdict</div>
+          <p id="criticVerdictNote" style="font-size:0.79rem;color:var(--text-1)"></p>
+        </section>
+
+        <section class="card report-actions-card no-print">
+          <button type="button" class="btn btn-primary btn-block" id="resetResearchFromResultBtn">Start New Research</button>
+          <button type="button" class="btn btn-secondary btn-block" id="copyReportBtn">Copy Report</button>
+          <button type="button" class="btn btn-ghost btn-block" id="printReportBtn">Print / Save PDF</button>
+        </section>
+      </aside>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script src="{{ url_for('static', filename='js/research.js') }}"></script>
+{% endblock %}
