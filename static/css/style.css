@@ -53,13 +53,14 @@
 html {
   scroll-behavior: smooth;
   background: var(--bg);
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 body {
   font-family: var(--font);
-  background:
-    radial-gradient(ellipse 65% 40% at 50% -10%, rgba(225, 29, 46, 0.085) 0%, transparent 65%),
-    var(--bg);
+  background: var(--bg);
   color: var(--text-1);
   min-height: 100vh;
   display: flex;
@@ -67,6 +68,7 @@ body {
   line-height: 1.55;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 a {
@@ -184,11 +186,11 @@ p {
   width: 26px;
   height: 26px;
   border-radius: 6px;
-  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%);
+  background: var(--accent);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 14px var(--accent-glow);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .brand-name {
@@ -288,20 +290,23 @@ p {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 20px;
+  box-shadow: var(--shadow-card);
 }
 
 .card-accent {
-  background: linear-gradient(155deg, var(--accent-tint) 0%, var(--surface) 75%);
+  background: var(--surface);
   border: 1px solid var(--accent-border);
+  box-shadow: var(--shadow-card);
 }
 
 .card-interactive {
-  transition: border-color var(--ease), box-shadow var(--ease), transform var(--ease);
+  transition: border-color var(--ease), background-color var(--ease), box-shadow var(--ease), transform var(--ease);
 }
 
 .card-interactive:hover {
-  border-color: var(--accent-border);
-  box-shadow: 0 8px 28px rgba(225, 29, 46, 0.12);
+  border-color: var(--border-strong);
+  background-color: var(--surface-2);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
   transform: translateY(-2px);
 }
 
@@ -321,15 +326,27 @@ p {
   white-space: nowrap;
 }
 
+.btn:focus-visible,
+.chip:focus-visible,
+.nav-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .btn-primary {
-  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-deep) 100%);
-  color: #fff;
-  box-shadow: 0 3px 14px var(--accent-glow);
+  background: var(--accent);
+  color: #FAFAFA;
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .btn-primary:hover {
-  background: linear-gradient(135deg, var(--accent-bright) 0%, var(--accent) 100%);
-  box-shadow: 0 4px 20px rgba(225, 29, 46, 0.32);
+  background: var(--accent-bright);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.btn-primary:active {
+  background: var(--accent-deep);
+  transform: translateY(1px);
 }
 
 .btn-secondary {
@@ -377,29 +394,40 @@ p {
 /* ── Inputs ── */
 .input {
   width: 100%;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-strong);
+  background: var(--bg-nav);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
   color: var(--text-1);
   font-size: 0.84rem;
   padding: 10px 13px;
   outline: none;
-  transition: border-color var(--ease), box-shadow var(--ease);
+  transition: border-color var(--ease), background-color var(--ease), box-shadow var(--ease);
+}
+
+.input:hover {
+  border-color: var(--border-strong);
 }
 
 .input:focus {
+  background: var(--surface);
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent-tint-2);
 }
 
 .input::placeholder {
-  color: var(--text-4);
+  color: var(--text-3);
 }
 
 textarea.input {
   resize: vertical;
   min-height: 92px;
   line-height: 1.55;
+}
+
+select.input {
+  cursor: pointer;
+  background-color: var(--bg-nav);
+  color: var(--text-1);
 }
 
 /* ── Badges & Pills ── */
@@ -412,6 +440,7 @@ textarea.input {
   font-size: 0.68rem;
   font-weight: 600;
   letter-spacing: 0.02em;
+  line-height: 1.2;
 }
 
 .badge-accent {
@@ -424,6 +453,12 @@ textarea.input {
   background: var(--success-tint);
   color: var(--success);
   border: 1px solid var(--success-b);
+}
+
+.badge-warning {
+  background: var(--warning-tint);
+  color: var(--warning);
+  border: 1px solid var(--warning-b);
 }
 
 .badge-muted {
@@ -467,7 +502,7 @@ textarea.input {
 .progress-fill {
   height: 100%;
   width: 0%;
-  background: linear-gradient(90deg, var(--accent-deep) 0%, var(--accent-bright) 100%);
+  background: var(--accent);
   border-radius: 99px;
   transition: width 0.45s ease;
 }
@@ -477,8 +512,7 @@ textarea.input {
   height: 6px;
   border-radius: 50%;
   background: var(--accent-bright);
-  box-shadow: 0 0 8px var(--accent-bright);
-  animation: pulseGlow 1.6s ease-in-out infinite;
+  animation: pulseGlow 1.8s ease-in-out infinite;
 }
 
 @keyframes pulseGlow {
@@ -575,11 +609,9 @@ textarea.input {
 .hero-visual-card {
   padding: 24px;
   border-radius: var(--radius-lg);
-  background:
-    radial-gradient(circle at 50% 45%, rgba(225, 29, 46, 0.14) 0%, transparent 70%),
-    var(--surface);
-  border: 1px solid var(--accent-border);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-elevated);
 }
 
 .hero-visual-top {
@@ -603,8 +635,7 @@ textarea.input {
 .waveform-bar {
   width: 4px;
   border-radius: 3px;
-  background: linear-gradient(180deg, var(--accent-bright) 0%, var(--accent-deep) 100%);
-  box-shadow: 0 0 10px rgba(225, 29, 46, 0.25);
+  background: var(--accent);
   animation: wavePulse 1.6s ease-in-out infinite;
 }
 

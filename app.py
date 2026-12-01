@@ -330,7 +330,7 @@ def _process_video_pipeline(session_id: str, source: str, language: str) -> None
         video_sessions[session_id]["progress"] = 75
 
         # Stage 4: build RAG chain for chat
-        rag_chain = build_rag_chain(transcript)
+        rag_chain = build_rag_chain(transcript, collection_name=session_id)
         video_sessions[session_id]["progress"] = 100
 
         # Derive a rough duration from transcript length (chars ~ words, / ~130 wpm)

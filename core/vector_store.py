@@ -14,7 +14,7 @@ def get_embeddings():
         model_kwargs = {"device" : 'cpu'}
     )
 
-def build_vector_store(transcript : str)->Chroma:
+def build_vector_store(transcript : str, collection_name: str = COLLECTION_NAME)->Chroma:
     print("Building vector Store")
 
     splitter = RecursiveCharacterTextSplitter(
@@ -32,7 +32,7 @@ def build_vector_store(transcript : str)->Chroma:
     vector_store = Chroma.from_documents(
         documents= docs,
         embedding=embeddings,
-        collection_name=COLLECTION_NAME,
+        collection_name=collection_name,
         persist_directory=CHROMA_DIR
     )
 

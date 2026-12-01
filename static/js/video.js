@@ -207,6 +207,10 @@
     switchView('processing');
     state.analyzed = false;
 
+    // Clear previous chat context for a fresh analysis.
+    resetChatMessages();
+    els.chatSubtitle.textContent = 'Waiting for analyzed video';
+
     // Reset progress to 0% and mark all stages pending.
     els.progressBar.style.width = '0%';
     els.progressLabel.textContent = `Stage 1 of ${VIDEO_STAGES.length}`;
@@ -352,6 +356,7 @@
       : '<div class="transcript-line"><span class="transcript-ts">—</span><span class="transcript-copy">No transcript available.</span></div>';
 
     switchView('results');
+    resetChatMessages();
     els.chatContainer.classList.remove('hidden');
     els.chatSubtitle.textContent = `Ready · ${state.language}`;
     appendChatMessage(
