@@ -12,23 +12,23 @@
 
   const VIDEO_STAGES = [
     {
-      title: 'Extracting audio track',
+      title: 'Audio processing',
       detail: 'Downloading media stream and segmenting audio into clean transcription chunks.',
       pct: 25
     },
     {
-      title: 'Transcribing speech',
+      title: 'Speech transcription',
       detail: 'Running speech-to-text across audio segments in the selected language.',
-      pct: 52
+      pct: 50
     },
     {
-      title: 'Generating summary & insights',
+      title: 'Summary & extraction',
       detail: 'Extracting executive summary, action items, key decisions, and open questions.',
-      pct: 80
+      pct: 75
     },
     {
-      title: 'Indexing transcript for chat',
-      detail: 'Chunking transcript context into the vector store for Video Q&A.',
+      title: 'RAG indexing ready',
+      detail: 'Preparing transcript embeddings for Video Q&A.',
       pct: 100
     }
   ];
@@ -40,7 +40,7 @@
     currentResult: null,
     sessionId: null,
     timerId: null,
-    progressTimerId: null
+    pollTimerId: null
   };
 
   // ── Real API helpers ─────────────────────────────────────────────────
@@ -114,12 +114,9 @@
     progressPct: document.getElementById('videoProgressPct'),
     cancelProcBtn: document.getElementById('cancelVideoProcBtn'),
     pipelineSteps: document.getElementById('videoPipelineSteps'),
-    activeStageCard: document.getElementById('videoActiveStageCard'),
     chatContainer: document.getElementById('videoChatContainer'),
     introColumn: document.getElementById('introColumn'),
     uploadColumn: document.getElementById('uploadColumn'),
-    activeStageTitle: document.getElementById('activeStageTitle'),
-    activeStageDetail: document.getElementById('activeStageDetail'),
     resultLangBadge: document.getElementById('resultLangBadge'),
     resultDurationBadge: document.getElementById('resultDurationBadge'),
     summaryText: document.getElementById('videoSummaryText'),
@@ -184,7 +181,6 @@
     els.processingState.classList.toggle('hidden', view !== 'processing');
     els.resultsState.classList.toggle('hidden', view !== 'results');
 
-    els.activeStageCard.classList.toggle('hidden', view !== 'processing');
     els.newAnalysisBtn.classList.toggle('hidden', view !== 'results');
   }
 
@@ -211,25 +207,18 @@
     switchView('processing');
     state.analyzed = false;
 
+    // Reset progress to 0% and mark all stages pending.
+    els.progressBar.style.width = '0%';
+    els.progressLabel.textContent = `Stage 1 of ${VIDEO_STAGES.length}`;
+    els.progressPct.textContent = '0%';
+    els.procHeadline.textContent = VIDEO_STAGES[0].title;
+    window.Cognexa.updatePipelineSteps(els.pipelineSteps, 'data-vstep', 0);
+
     window.clearInterval(state.timerId);
-    window.clearInterval(state.progressTimerId);
-    let stepIdx = 0;
-
-    function applyStage(index) {
-      const stage = VIDEO_STAGES[index];
-      els.procHeadline.textContent = stage.title;
-      els.progressBar.style.width = `${stage.pct}%`;
-      els.progressLabel.textContent = `Stage ${index + 1} of ${VIDEO_STAGES.length}`;
-      els.progressPct.textContent = `${stage.pct}%`;
-      els.activeStageTitle.textContent = stage.title;
-      els.activeStageDetail.textContent = stage.detail;
-      window.Cognexa.updatePipelineSteps(els.pipelineSteps, 'data-vstep', index);
-    }
-
-    applyStage(0);
+    window.clearInterval(state.pollTimerId);
 
     try {
-      let result;
+      let sessionId;
       if (state.selectedFile) {
         // Send the actual uploaded file via FormData (not just the filename string).
         const formData = new FormData();
@@ -239,29 +228,79 @@
           method: 'POST',
           body: formData,
         });
-        result = await res.json();
-        if (!result.ok) {
-          throw new Error(result.error || 'Video analysis failed.');
+        const json = await res.json();
+        if (!json.ok) {
+          throw new Error(json.error || 'Video analysis failed.');
         }
+        sessionId = json.session_id;
       } else {
-        const resultJson = await fetchVideoAnalyze(urlValue, state.language);
-        result = resultJson;
+        const json = await fetchVideoAnalyze(urlValue, state.language);
+        if (!json.ok) {
+          throw new Error(json.error || 'Video analysis failed.');
+        }
+        sessionId = json.session_id;
       }
 
-      // All four backend stages have completed. Advance the progress indicator
-      // to reflect actual completion rather than a fixed timer.
-      applyStage(0);
-      applyStage(1);
-      applyStage(2);
-      applyStage(3);
-      window.Cognexa.updatePipelineSteps(els.pipelineSteps, 'data-vstep', VIDEO_STAGES.length);
-      renderResults(result);
+      state.sessionId = sessionId;
+      startProgressPolling(sessionId);
     } catch (err) {
-      // Stop progression on failure and show an error instead of advancing.
       showError(err.message || 'Video analysis failed. Please try again.');
       switchView('input');
       window.Cognexa.showToast('Video analysis failed.', 'error');
     }
+  }
+
+  function startProgressPolling(sessionId) {
+    const pollInterval = 1000;
+
+    function updateFromProgress(data) {
+      const progress = data.progress || 0;
+      const status = data.status || 'processing';
+
+      // Determine which stage corresponds to the current progress.
+      let stageIndex = 0;
+      if (progress >= 100) stageIndex = 4;
+      else if (progress >= 75) stageIndex = 3;
+      else if (progress >= 50) stageIndex = 2;
+      else if (progress >= 25) stageIndex = 1;
+
+      const stage = VIDEO_STAGES[Math.min(stageIndex, VIDEO_STAGES.length - 1)];
+      els.progressBar.style.width = `${progress}%`;
+      els.progressPct.textContent = `${progress}%`;
+      els.progressLabel.textContent = `Stage ${Math.min(stageIndex + 1, VIDEO_STAGES.length)} of ${VIDEO_STAGES.length}`;
+      els.procHeadline.textContent = stage.title;
+      window.Cognexa.updatePipelineSteps(els.pipelineSteps, 'data-vstep', stageIndex);
+
+      if (status === 'complete') {
+        window.clearInterval(state.pollTimerId);
+        state.pollTimerId = null;
+        renderResults(data.result);
+      } else if (status === 'error') {
+        window.clearInterval(state.pollTimerId);
+        state.pollTimerId = null;
+        showError(data.error || 'Video analysis failed.');
+        switchView('input');
+        window.Cognexa.showToast('Video analysis failed.', 'error');
+      }
+    }
+
+    // Fetch initial progress immediately.
+    fetchProgress(sessionId).then(updateFromProgress).catch(() => {});
+
+    state.pollTimerId = window.setInterval(() => {
+      fetchProgress(sessionId)
+        .then(updateFromProgress)
+        .catch(() => {});
+    }, pollInterval);
+  }
+
+  async function fetchProgress(sessionId) {
+    const res = await fetch(`/api/video/progress/${encodeURIComponent(sessionId)}`);
+    const json = await res.json();
+    if (!json.ok) {
+      throw new Error(json.error || 'Progress check failed.');
+    }
+    return json;
   }
 
   function renderResults(result) {
@@ -324,8 +363,11 @@
 
   function resetWorkspace() {
     window.clearInterval(state.timerId);
+    window.clearInterval(state.pollTimerId);
+    state.pollTimerId = null;
     state.analyzed = false;
     state.currentResult = null;
+    state.sessionId = null;
     els.urlInput.value = '';
     setSelectedFile(null);
     hideError();

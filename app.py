@@ -1,6 +1,7 @@
 import os
 import re
 import sys
+import threading
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -76,8 +77,11 @@ def api_research():
     """Run the multi-agent research pipeline for a given topic.
 
     Request body (JSON): { "topic": "<research topic>" }
-    Returns: { ok: true, report, feedback, sources, search_results, scraped_content }
+    Returns immediately: { ok: true, session_id, progress: 0 }
+    Poll GET /api/research/progress/<session_id> for progress updates and final result.
     """
+    import uuid
+
     data = request.get_json(silent=True) or {}
     topic = (data.get("topic") or "").strip()
 
@@ -88,15 +92,47 @@ def api_research():
             {"ok": False, "error": "Enter a specific research topic (at least 5 characters)."}
         ), 400
 
+    session_id = str(uuid.uuid4())
+    video_sessions[session_id] = {
+        "progress": 0,
+        "status": "processing",
+        "result": None,
+        "error": None,
+        "topic": topic,
+    }
+
+    thread = threading.Thread(
+        target=_run_research_pipeline_async,
+        args=(session_id, topic),
+        daemon=True,
+    )
+    thread.start()
+
+    return jsonify({
+        "ok": True,
+        "session_id": session_id,
+        "progress": 0,
+    })
+
+
+def _run_research_pipeline_async(session_id: str, topic: str) -> None:
+    """Run the research pipeline in a background thread with progress tracking.
+
+    Updates video_sessions[session_id]["progress"] after each agent stage completes.
+    On failure, sets status to "error" with the exception message.
+    """
+    def on_progress(progress: int) -> None:
+        video_sessions[session_id]["progress"] = progress
+
     try:
-        state = run_research_module(topic)
+        state = run_research_pipeline(topic, progress_callback=on_progress)
 
         report = state.get("report", "") or ""
         feedback = state.get("feedback", "") or ""
         search_results = state.get("search_results", "") or ""
         scraped_content = state.get("scraped_content", "") or ""
 
-        return jsonify({
+        result = {
             "ok": True,
             "topic": topic,
             "report": report,
@@ -104,10 +140,35 @@ def api_research():
             "sources": _extract_sources(search_results),
             "search_results": search_results,
             "scraped_content": scraped_content,
-        })
+        }
 
-    except Exception as exc:  # noqa: BLE001 - surface pipeline errors to the UI
-        return jsonify({"ok": False, "error": str(exc)}), 500
+        video_sessions[session_id]["result"] = result
+        video_sessions[session_id]["status"] = "complete"
+        video_sessions[session_id]["progress"] = 100
+
+    except Exception as exc:  # noqa: BLE001
+        video_sessions[session_id]["status"] = "error"
+        video_sessions[session_id]["error"] = str(exc)
+
+
+@app.route("/api/research/progress/<session_id>", methods=["GET"])
+def api_research_progress(session_id):
+    """Return the current processing progress for a research session.
+
+    Response: { ok: true, progress: 0-100, status: "processing"|"complete"|"error",
+                error: null|str, result: null|object }
+    """
+    session = video_sessions.get(session_id)
+    if not session:
+        return jsonify({"ok": False, "error": "Session not found."}), 404
+
+    return jsonify({
+        "ok": True,
+        "progress": session.get("progress", 0),
+        "status": session.get("status", "processing"),
+        "error": session.get("error"),
+        "result": session.get("result"),
+    })
 
 
 # ── AI Video Assistant routes (Phase 2) ─────────────────────────────────────────
@@ -156,16 +217,14 @@ def api_video_analyze():
     Accepts either:
       - JSON body: { "source": "<youtube url>", "language": "english" | "hinglish" }
       - Multipart form-data: file=<uploaded file>, language=<lang>
-    Returns: { ok: true, session_id, title, transcript, summary, duration,
-               action_items, key_decisions, open_questions }
+    Returns immediately: { ok: true, session_id, progress: 0 }
+    Poll GET /api/video/progress/<session_id> for progress updates and final result.
     """
-    import time
     import uuid
     import os
     from werkzeug.utils import secure_filename
 
     session_id = str(uuid.uuid4())
-    timings = {}
     source = None
     language = "english"
 
@@ -211,60 +270,68 @@ def api_video_analyze():
         if language not in ("english", "hinglish"):
             language = "english"
 
-    # Lazy-import video modules ONLY after basic validation passes.
-    mods = _import_video_modules()
-    process_input = mods["process_input"]
-    transcribe_all = mods["transcribe_all"]
-    summarize = mods["summarize"]
-    generate_title = mods["generate_title"]
-    extract_action_items = mods["extract_action_items"]
-    extract_key_decisions = mods["extract_key_decisions"]
-    extract_questions = mods["extract_questions"]
-    build_rag_chain = mods["build_rag_chain"]
+    # Initialize session with progress tracking before starting background work.
+    video_sessions[session_id] = {
+        "progress": 0,
+        "status": "processing",
+        "result": None,
+        "error": None,
+        "rag_chain": None,
+        "transcript": None,
+        "title": None,
+    }
 
+    # Start background processing thread.
+    thread = threading.Thread(
+        target=_process_video_pipeline,
+        args=(session_id, source, language),
+        daemon=True,
+    )
+    thread.start()
+
+    return jsonify({
+        "ok": True,
+        "session_id": session_id,
+        "progress": 0,
+    })
+
+
+def _process_video_pipeline(session_id: str, source: str, language: str) -> None:
+    """Run the four-stage video processing pipeline in a background thread.
+
+    Updates video_sessions[session_id]["progress"] after each stage completes.
+    On failure, sets status to "error" with the exception message.
+    """
     try:
-        t0 = time.time()
-        # Step 1: audio -> chunks
+        mods = _import_video_modules()
+        process_input = mods["process_input"]
+        transcribe_all = mods["transcribe_all"]
+        summarize = mods["summarize"]
+        generate_title = mods["generate_title"]
+        extract_action_items = mods["extract_action_items"]
+        extract_key_decisions = mods["extract_key_decisions"]
+        extract_questions = mods["extract_questions"]
+        build_rag_chain = mods["build_rag_chain"]
+
+        # Stage 1: audio -> chunks
         chunks = process_input(source)
-        timings["audio_processing"] = round(time.time() - t0, 2)
+        video_sessions[session_id]["progress"] = 25
 
-        t0 = time.time()
-        # Step 2: chunks -> transcript
+        # Stage 2: chunks -> transcript
         transcript = transcribe_all(chunks, language=language)
-        timings["transcription"] = round(time.time() - t0, 2)
+        video_sessions[session_id]["progress"] = 50
 
-        t0 = time.time()
-        # Step 3: title + summary + insights
+        # Stage 3: title + summary + insights
         title = generate_title(transcript)
-        timings["title"] = round(time.time() - t0, 2)
-
-        t0 = time.time()
         summary = summarize(transcript)
-        timings["summarize"] = round(time.time() - t0, 2)
-
-        t0 = time.time()
         action_items = extract_action_items(transcript)
-        timings["action_items"] = round(time.time() - t0, 2)
-
-        t0 = time.time()
         key_decisions = extract_key_decisions(transcript)
-        timings["key_decisions"] = round(time.time() - t0, 2)
-
-        t0 = time.time()
         open_questions = extract_questions(transcript)
-        timings["open_questions"] = round(time.time() - t0, 2)
+        video_sessions[session_id]["progress"] = 75
 
-        t0 = time.time()
-        # Step 4: build RAG chain for chat
+        # Stage 4: build RAG chain for chat
         rag_chain = build_rag_chain(transcript)
-        timings["rag_indexing"] = round(time.time() - t0, 2)
-
-        # Store for subsequent chat requests
-        video_sessions[session_id] = {
-            "rag_chain": rag_chain,
-            "transcript": transcript,
-            "title": title,
-        }
+        video_sessions[session_id]["progress"] = 100
 
         # Derive a rough duration from transcript length (chars ~ words, / ~130 wpm)
         duration_secs = max(1, int(len(transcript.split()) / 130 * 60))
@@ -272,7 +339,7 @@ def api_video_analyze():
         seconds = duration_secs % 60
         duration = f"{minutes}:{seconds:02d}"
 
-        return jsonify({
+        result = {
             "ok": True,
             "session_id": session_id,
             "title": title or "Untitled Video",
@@ -280,14 +347,41 @@ def api_video_analyze():
             "summary": summary,
             "duration": duration,
             "language": language,
-            "timings": timings,
             "action_items": action_items,
             "key_decisions": key_decisions,
             "open_questions": open_questions,
-        })
+        }
+
+        # Store for subsequent chat requests and final result retrieval.
+        video_sessions[session_id]["rag_chain"] = rag_chain
+        video_sessions[session_id]["transcript"] = transcript
+        video_sessions[session_id]["title"] = title
+        video_sessions[session_id]["result"] = result
+        video_sessions[session_id]["status"] = "complete"
 
     except Exception as exc:  # noqa: BLE001
-        return jsonify({"ok": False, "error": str(exc)}), 500
+        video_sessions[session_id]["status"] = "error"
+        video_sessions[session_id]["error"] = str(exc)
+
+
+@app.route("/api/video/progress/<session_id>", methods=["GET"])
+def api_video_progress(session_id):
+    """Return the current processing progress for a video analysis session.
+
+    Response: { ok: true, progress: 0-100, status: "processing"|"complete"|"error",
+                error: null|str, result: null|object }
+    """
+    session = video_sessions.get(session_id)
+    if not session:
+        return jsonify({"ok": False, "error": "Session not found."}), 404
+
+    return jsonify({
+        "ok": True,
+        "progress": session.get("progress", 0),
+        "status": session.get("status", "processing"),
+        "error": session.get("error"),
+        "result": session.get("result"),
+    })
 
 
 @app.route("/api/video/chat", methods=["POST"])

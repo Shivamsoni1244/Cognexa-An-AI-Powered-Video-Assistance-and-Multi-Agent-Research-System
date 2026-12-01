@@ -1,6 +1,6 @@
 from agents import build_reader_agent , build_search_agent , writer_chain , critic_chain
 
-def run_research_pipeline(topic : str) -> dict:
+def run_research_pipeline(topic : str, progress_callback = None) -> dict:
 
     state = {}
 
@@ -25,6 +25,9 @@ def run_research_pipeline(topic : str) -> dict:
         state["search_results"] = "No Tavily search results found."
 
     print("\n search result ",state['search_results'])
+
+    if progress_callback:
+        progress_callback(25)
 
     #step 2 - reader agent 
     print("\n"+" ="*50)
@@ -55,6 +58,9 @@ def run_research_pipeline(topic : str) -> dict:
 
     print("\nscraped content: \n", state['scraped_content'])
 
+    if progress_callback:
+        progress_callback(50)
+
     #step 3 - writer chain 
 
     print("\n"+" ="*50)
@@ -73,6 +79,9 @@ def run_research_pipeline(topic : str) -> dict:
 
     print("\n Final Report\n",state['report'])
 
+    if progress_callback:
+        progress_callback(75)
+
     #critic report 
 
     print("\n"+" ="*50)
@@ -84,6 +93,9 @@ def run_research_pipeline(topic : str) -> dict:
     })
 
     print("\n critic report \n", state['feedback'])
+
+    if progress_callback:
+        progress_callback(100)
 
     return state
 

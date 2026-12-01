@@ -32,10 +32,6 @@
   margin-bottom: 16px;
 }
 
-#videoActiveStageCard {
-  margin-top: 16px;
-}
-
 /* ── Left Column: Introduction ── */
 .intro-column {
   display: flex;
@@ -337,7 +333,6 @@
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 12px;
-  flex-wrap: wrap;
 }
 
 .progress-status {

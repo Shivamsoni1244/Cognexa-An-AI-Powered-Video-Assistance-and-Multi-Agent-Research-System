@@ -77,6 +77,12 @@
 }
 
 /* ── Progress State ── */
+.research-progress-container {
+  max-width: 1000px;
+  margin: 0 auto;
+  width: 100%;
+}
+
 .research-progress-top {
   margin-bottom: 18px;
 }

@@ -18,13 +18,13 @@
     },
     {
       headline: 'Reading primary documents',
-      pct: 52,
+      pct: 50,
       agent: 'Reader Agent',
       log: 'Extracting factual claims, metrics, and structural context from top-ranked URLs.'
     },
     {
       headline: 'Writing structured report',
-      pct: 80,
+      pct: 75,
       agent: 'Writer Agent',
       log: 'Synthesizing retrieved evidence into Executive Summary, Key Findings, Analysis, and Outlook.'
     },
@@ -38,7 +38,9 @@
 
   const state = {
     topic: '',
-    timerId: null
+    timerId: null,
+    pollTimerId: null,
+    sessionId: null
   };
 
   const els = {
@@ -212,48 +214,83 @@
     els.procTopic.textContent = topic;
     els.pageTitle.textContent = 'Running multi-agent research';
     els.pageSubtitle.textContent = `Investigating: ${topic}`;
-    els.agentLog.innerHTML = '';
 
     switchView('progress');
     window.clearInterval(state.timerId);
+    window.clearInterval(state.pollTimerId);
 
-    let stepIdx = 0;
-
-    function applyStage(index) {
-      const stage = RESEARCH_STAGES[index];
-      els.procTitle.textContent = stage.headline;
-      els.progressBar.style.width = `${stage.pct}%`;
-      els.progressLabel.textContent = `Step ${index + 1} of ${RESEARCH_STAGES.length}`;
-      els.progressPct.textContent = `${stage.pct}%`;
-      window.Cognexa.updatePipelineSteps(els.pipelineSteps, 'data-rstep', index);
-      appendAgentLog(stage.agent, stage.log);
-    }
-
-    applyStage(0);
-    stepIdx = 1;
-
-    const progressTimer = window.setInterval(() => {
-      if (stepIdx >= RESEARCH_STAGES.length) {
-        window.clearInterval(progressTimer);
-        window.Cognexa.updatePipelineSteps(els.pipelineSteps, 'data-rstep', RESEARCH_STAGES.length);
-        return;
-      }
-      applyStage(stepIdx);
-      stepIdx += 1;
-    }, 900);
+    // Reset progress to 0% and mark all stages pending.
+    els.progressBar.style.width = '0%';
+    els.progressLabel.textContent = `Step 1 of ${RESEARCH_STAGES.length}`;
+    els.progressPct.textContent = '0%';
+    els.procTitle.textContent = RESEARCH_STAGES[0].headline;
+    window.Cognexa.updatePipelineSteps(els.pipelineSteps, 'data-rstep', 0);
 
     try {
-      const result = await fetchResearch(topic);
-      window.clearInterval(progressTimer);
-      window.Cognexa.updatePipelineSteps(els.pipelineSteps, 'data-rstep', RESEARCH_STAGES.length);
-      renderReport(result);
+      const json = await fetchResearch(topic);
+      if (!json.ok) {
+        throw new Error(json.error || 'Research request failed.');
+      }
+      state.sessionId = json.session_id;
+      startProgressPolling(json.session_id);
     } catch (err) {
-      window.clearInterval(progressTimer);
-      window.Cognexa.updatePipelineSteps(els.pipelineSteps, 'data-rstep', RESEARCH_STAGES.length);
       showError(err.message || 'Research failed. Please try again.');
       switchView('input');
       window.Cognexa.showToast('Research failed.', 'error');
     }
+  }
+
+  function startProgressPolling(sessionId) {
+    const pollInterval = 1000;
+
+    function updateFromProgress(data) {
+      const progress = data.progress || 0;
+      const status = data.status || 'processing';
+
+      // Determine which stage corresponds to the current progress.
+      let stageIndex = 0;
+      if (progress >= 100) stageIndex = 4;
+      else if (progress >= 75) stageIndex = 3;
+      else if (progress >= 50) stageIndex = 2;
+      else if (progress >= 25) stageIndex = 1;
+
+      const stage = RESEARCH_STAGES[Math.min(stageIndex, RESEARCH_STAGES.length - 1)];
+      els.progressBar.style.width = `${progress}%`;
+      els.progressPct.textContent = `${progress}%`;
+      els.progressLabel.textContent = `Step ${Math.min(stageIndex + 1, RESEARCH_STAGES.length)} of ${RESEARCH_STAGES.length}`;
+      els.procTitle.textContent = stage.headline;
+      window.Cognexa.updatePipelineSteps(els.pipelineSteps, 'data-rstep', stageIndex);
+
+      if (status === 'complete') {
+        window.clearInterval(state.pollTimerId);
+        state.pollTimerId = null;
+        renderReport(data.result);
+      } else if (status === 'error') {
+        window.clearInterval(state.pollTimerId);
+        state.pollTimerId = null;
+        showError(data.error || 'Research failed.');
+        switchView('input');
+        window.Cognexa.showToast('Research failed.', 'error');
+      }
+    }
+
+    // Fetch initial progress immediately.
+    fetchProgress(sessionId).then(updateFromProgress).catch(() => {});
+
+    state.pollTimerId = window.setInterval(() => {
+      fetchProgress(sessionId)
+        .then(updateFromProgress)
+        .catch(() => {});
+    }, pollInterval);
+  }
+
+  async function fetchProgress(sessionId) {
+    const res = await fetch(`/api/research/progress/${encodeURIComponent(sessionId)}`);
+    const json = await res.json();
+    if (!json.ok) {
+      throw new Error(json.error || 'Progress check failed.');
+    }
+    return json;
   }
 
   function renderReport(result) {
@@ -332,6 +369,9 @@
 
   function resetResearch() {
     window.clearInterval(state.timerId);
+    window.clearInterval(state.pollTimerId);
+    state.pollTimerId = null;
+    state.sessionId = null;
     state.topic = '';
     els.topicInput.value = '';
     hideError();

@@ -96,27 +96,27 @@
 
   <!-- STATE 2: Progress / Loading -->
   <section id="researchProgressState" class="hidden">
-    <div class="card research-progress-top">
-      <div class="progress-card-top">
-        <div class="progress-status">
-          <div class="spinner"></div>
-          <div>
-            <h3 id="researchProcTitle">Searching web sources</h3>
-            <p id="researchProcTopic" style="font-size:0.78rem"></p>
+    <div class="research-progress-container">
+      <div class="card research-progress-top">
+        <div class="progress-card-top">
+          <div class="progress-status">
+            <div class="spinner"></div>
+            <div>
+              <h3 id="researchProcTitle">Searching web sources</h3>
+              <p id="researchProcTopic" style="font-size:0.78rem"></p>
+            </div>
           </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="cancelResearchBtn">Cancel</button>
         </div>
-        <button type="button" class="btn btn-secondary btn-sm" id="cancelResearchBtn">Cancel</button>
+        <div class="progress-track">
+          <div class="progress-fill" id="researchProgressBar"></div>
+        </div>
+        <div class="progress-meta">
+          <span id="researchProgressLabel">Step 1 of 4</span>
+          <span id="researchProgressPct">0%</span>
+        </div>
       </div>
-      <div class="progress-track">
-        <div class="progress-fill" id="researchProgressBar"></div>
-      </div>
-      <div class="progress-meta">
-        <span id="researchProgressLabel">Step 1 of 4</span>
-        <span id="researchProgressPct">0%</span>
-      </div>
-    </div>
 
-    <div class="research-grid">
       <div class="card">
         <div class="section-label">Pipeline Stages</div>
         <div class="pipeline-steps" id="researchPipelineSteps">
@@ -154,11 +154,6 @@
           </div>
         </div>
       </div>
-
-      <aside class="card card-accent">
-        <div class="section-label" style="color:var(--accent-bright)">Live Agent Activity</div>
-        <div class="agent-log-box" id="researchAgentLog"></div>
-      </aside>
     </div>
   </section>
 
