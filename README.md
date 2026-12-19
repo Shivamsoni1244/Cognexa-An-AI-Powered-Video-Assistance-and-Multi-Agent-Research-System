@@ -1,237 +1,196 @@
-# Cognexa
+# 🧠 Cognexa – AI-Powered Video Intelligence & Multi-Agent Research Platform
 
-**AI-Powered Video Assistant and Multi-Agent Research System**
+> Less noise. More intelligence. Turn long-form video into searchable knowledge and research questions into structured, cited reports.
 
-Cognexa is a Flask-based web application that combines two independent AI workspaces: an **AI Video Assistant** for distilling long-form video and audio into transcripts, summaries, and structured insights, and a **Multi-Agent Research System** for producing structured, cited research reports with automated critic evaluation.
-
----
-
-## Table of Contents
-
-- [Project Introduction](#project-introduction)
-- [Key Features](#key-features)
-- [Technology Stack](#technology-stack)
-- [System Architecture](#system-architecture)
-- [Project Directory Structure](#project-directory-structure)
-- [Installation and Setup](#installation-and-setup)
-- [Environment Variables](#environment-variables)
-- [Application Workflow](#application-workflow)
-- [API Documentation](#api-documentation)
-- [Future Enhancements](#future-enhancements)
-- [Documentation](#documentation)
+Cognexa is an AI-powered web platform that combines two workspaces: an **AI Video Assistant** and a **Multi-Agent Research System**. It helps users process YouTube videos and local audio/video files, generate useful insights, ask questions grounded in video transcripts, and conduct structured web research through specialized AI agents.
 
 ---
 
-## Project Introduction
+## ✨ Key Features
 
-### What is Cognexa?
+### 🎥 AI Video Assistant
+- Submit a YouTube URL or upload a local audio/video file.
+- Transcribe content in English or Hinglish.
+- Generate an AI-powered summary.
+- Extract action items, key decisions, and open questions when present.
+- Ask follow-up questions about analyzed content using transcript-based Retrieval-Augmented Generation (RAG).
 
-Cognexa is an AI-powered platform with two core capabilities:
-
-1. **AI Video Assistant** — Submit a YouTube URL or upload a local video/audio file to extract a clean transcript, generate a professional summary, identify action items and key decisions, surface open questions, and ask follow-up questions grounded in the content via a RAG-based chatbot.
-
-2. **Multi-Agent Research System** — Enter a research topic and orchestrate a four-stage agent pipeline (Search → Read → Write → Critic) that searches the web, scrapes relevant sources, drafts a structured report, and produces an independent critic evaluation with a score out of 10.
-
-### Problem It Solves
-
-- Long videos and recordings are time-consuming to consume in full. Cognexa distills them into actionable insights in minutes.
-- Manual research requires searching multiple sources, reading pages, and synthesizing findings. Cognexa automates this pipeline with specialized agents and provides a critic review for quality assurance.
-
-### Main Objectives
-
-- Convert unstructured video/audio content into structured, queryable knowledge.
-- Automate end-to-end research topic investigation with source citations and quality review.
-- Provide a developer-friendly, extensible Flask application with clean separation between the two workspaces.
-
-### Target Use Cases
-
-- Meeting and lecture recording summarization
-- YouTube content analysis and Q&A
-- Academic and market research report generation
-- Competitive intelligence and technology trend analysis
-- Extracting action items and decisions from recorded discussions
+### 🤖 Multi-Agent Research
+- Enter a research topic or question.
+- Run a four-stage workflow: Searching → Reading → Writing → Reviewing.
+- Search the web for relevant references using Tavily.
+- Extract and synthesize information into a structured report.
+- Evaluate the report with a Critic Agent, including feedback and a score.
 
 ---
 
-## Key Features
+## 📸 Application Screenshots
 
-### 1. AI Video Assistant
+### 🏠 Cognexa Overview
+The landing page introduces Cognexa and its two main workspaces.
 
-| Feature | Description |
-|---------|-------------|
-| Video input | Accepts YouTube URLs or local video/audio file uploads (MP4, MOV, MKV, AVI, WebM, WAV, MP3, M4A) |
-| Audio extraction | Downloads YouTube audio via `yt-dlp` or converts local media to WAV using `pydub`; chunks audio into 10-minute segments |
-| Speech transcription | English: local Whisper model. Hinglish: Sarvam AI cloud API (`saaras:v2.5`) |
-| Video summarization | Map-reduce summarization using Groq LLM (`openai/gpt-oss-120b`) |
-| Title generation | Short professional title (max 8 words) generated from transcript |
-| Action item extraction | Extracts tasks with owner and deadline from transcript |
-| Key decision extraction | Extracts key decisions made in the content |
-| Open question extraction | Extracts unresolved questions and follow-up topics |
-| Video Q&A (RAG) | Transcript indexed in Chroma vector store; ask questions grounded in transcript context only |
+![Cognexa Overview](docs/screenshots/01-overview.png)
 
-**PDF/document support:** Not implemented. The codebase does not include PDF or document processing.
+### 🎥 AI Video Assistant
+Submit a YouTube URL or upload a local video/audio file, then select the transcription language.
 
-### 2. Multi-Agent Research System
+![AI Video Assistant](docs/screenshots/02-video-assistant.png)
 
-| Feature | Description |
-|---------|-------------|
-| Research query processing | Accepts a research topic (minimum 5 characters) via POST `/api/research` |
-| Agent orchestration | Four-stage sequential pipeline: Search → Read → Write → Critic |
-| Information gathering | Search Agent queries Tavily (max 5 results); Reader Agent scrapes the most relevant URL |
-| Research analysis | Writer Chain synthesizes findings into a structured report (Introduction, Key Findings, Conclusion, Sources) |
-| Critic/review process | Critic Chain evaluates the report: Score X/10, Strengths, Areas to Improve, One line verdict |
-| Final report generation | Structured research report with cited sources |
-| Source references | Sources extracted from Tavily search results, returned as `{title, url}` pairs |
+### ⚙️ Video Processing Pipeline
+Follow the processing stages, from audio processing and speech transcription to summary extraction and RAG indexing.
 
----
+![Video Processing Pipeline](docs/screenshots/03-video-processing-pipeline.png)
 
-## Technology Stack
+### 💬 Video Insights and RAG-Based Chat
+Explore the generated summary, action items, key decisions, and open questions. Ask follow-up questions through the video Q&A interface.
 
-Only technologies actually used in the source code are listed.
+![Video Results and Chat](docs/screenshots/04-video-results-and-chat.png)
 
-| Category | Technology | Purpose |
-|----------|-----------|---------|
-| Programming Language | Python 3.11 | Application language |
-| Backend Framework | Flask 3.0 | Web server and API routes |
-| Frontend Technologies | HTML5 (Jinja2 templates), CSS3, Vanilla JavaScript | UI rendering and interactivity |
-| LLM Providers | Google Gemini, Groq | Research agents and video processing |
-| AI/ML Libraries | LangChain, LangChain Core, LangChain Community, LangChain Groq, LangChain HuggingFace, LangChain Chroma, openai-whisper, sentence-transformers | LLM orchestration, embeddings, transcription |
-| Agent Framework | LangChain (`create_agent`, LCEL chains) | Multi-agent research pipeline |
-| Vector Database | Chroma | Transcript embeddings and similarity search |
-| Video/Audio Processing | yt-dlp, pydub, ffmpeg-python | YouTube download, audio conversion, chunking |
-| Speech-to-Text | Whisper (local), Sarvam AI API | English and Hinglish transcription |
-| External APIs | Tavily Search, Sarvam AI, YouTube | Web search, STT-translate, audio download |
-| Database/Storage | Chroma (local persistence), in-memory dict | Vector store, session storage |
-| Utilities | python-dotenv, requests, beautifulsoup4, tiktoken | Environment loading, HTTP, HTML scraping, token counting |
+### 🔎 Multi-Agent Research Workspace
+Enter a research topic and initiate the four-stage research workflow.
 
-**Listed in `requirements.txt` but not imported/used in source code:** Streamlit, Streamlit Extras, Watchdog, ReportLab, FPDF2, Deep-Translator, OpenAI SDK, LangChain OpenAI, AIOHTTP, Pandas, Rich, Tenacity, Orjson, Pydantic, HTML5lib. These are dependencies but are not invoked by the Flask application.
+![Multi-Agent Research Workspace](docs/screenshots/05-research-workspace.png)
+
+### 📑 Research Report and Critic Evaluation
+View the generated report alongside the Critic Agent's evaluation, score, strengths, and improvement suggestions.
+
+![Research Report and Critic Evaluation](docs/screenshots/06-research-report-and-critic.png)
+
+### 🔗 Research Sources and Reviewer Verdict
+Review the references used in the report, inspect the reviewer verdict, and access report actions.
+
+![Research Sources and Reviewer Verdict](docs/screenshots/07-research-sources-and-verdict.png)
 
 ---
 
-## System Architecture
+## 🏗️ System Architecture
 
-Cognexa follows a modular, two-workspace architecture built on Flask. The AI Video Assistant and Multi-Agent Research System are independent subsystems sharing no runtime state.
-
-### Architecture Diagram
+Cognexa has two main processing workflows within a Flask web application.
 
 ```mermaid
-graph TD
-    User((User)) --> Frontend[Frontend<br/>Jinja2 Templates + Vanilla JS]
-    Frontend --> Flask[Flask Application<br/>app.py | 0.0.0.0:5000]
+flowchart TD
+    U[User] --> W[Flask Web Application]
+    W --> V[AI Video Assistant]
+    W --> R[Multi-Agent Research]
 
-    subgraph "AI Video Assistant"
-        Flask --> VA_Analyze[POST /api/video/analyze]
-        VA_Analyze --> AP[Audio Processor<br/>utils/audio_processor.py<br/>yt-dlp + pydub]
-        AP --> Chunks[WAV Chunks<br/>downloads/]
-        Chunks --> TC[Transcriber<br/>core/transcriber.py<br/>Whisper or Sarvam]
-        TC --> Transcript[Transcript]
-        Transcript --> Title[Title Generator<br/>core/summarizer.py]
-        Transcript --> Summary[Summarizer<br/>core/summarizer.py]
-        Transcript --> Extractor[Extractor<br/>core/extractor.py<br/>Action Items / Decisions / Questions]
-        Transcript --> VS[Vector Store<br/>core/vector_store.py<br/>Chroma + HuggingFace]
-        VS --> RAG[RAG Chain<br/>core/rag_engine.py<br/>Groq LLM]
-        RAG --> VA_Chat[POST /api/video/chat]
-        VA_Chat -.-> RAG
+    subgraph Video Intelligence
+        V --> A[Audio Extraction and Processing]
+        A --> T[Whisper / Sarvam Transcription]
+        T --> S[Summary and Insight Extraction]
+        T --> C[Chunking and Embeddings]
+        C --> DB[(ChromaDB)]
+        DB --> Q[Retriever and RAG Chat]
+        S --> L[Groq LLM]
+        Q --> L
     end
 
-    subgraph "Multi-Agent Research System"
-        Flask --> Research[POST /api/research]
-        Research --> Pipeline[Research Pipeline<br/>agents/pipeline.py]
-        Pipeline --> SearchAgent[Search Agent<br/>agents/agents.py<br/>Tool: web_search (Tavily)]
-        SearchAgent --> Tavily[(Tavily Search API)]
-        Pipeline --> ReaderAgent[Reader Agent<br/>agents/agents.py<br/>Tool: scrape_url]
-        ReaderAgent --> Web[Web Pages<br/>HTTP GET]
-        Pipeline --> WriterChain[Writer Chain<br/>agents/agents.py<br/>LLM: Gemini]
-        Pipeline --> CriticChain[Critic Chain<br/>agents/agents.py<br/>LLM: Gemini]
+    subgraph Research Intelligence
+        R --> SA[Search Agent]
+        SA --> RA[Reader Agent]
+        RA --> WA[Writer Chain]
+        WA --> CA[Critic Chain]
+        SA --> TS[Tavily Search]
+        RA --> WS[Web Page Extraction]
+        WA --> GM[Google Gemini]
+        CA --> GM
     end
 
-    subgraph "LLM Providers"
-        Title -.-> Groq[(Groq API<br/>openai/gpt-oss-120b)]
-        Summary -.-> Groq
-        Extractor -.-> Groq
-        RAG -.-> Groq
-        WriterChain -.-> Gemini[(Google Gemini<br/>gemini-3.5-flash-lite)]
-        CriticChain -.-> Gemini
-    end
-
-    subgraph "Storage"
-        VS --> VectorDB[(Chroma Vector DB<br/>vector_db/)]
-        Chunks --> Downloads[(Downloads<br/>downloads/])
-    end
-
-    Flask --> Pages[Rendered Pages<br/>GET / /research /video]
-    Pages --> Frontend
+    L --> VO[Video Insights and Answers]
+    CA --> RO[Research Report and Evaluation]
 ```
 
-### Layer Descriptions
+### Video Assistant workflow
 
-**Frontend Layer** — Jinja2 HTML templates (`templates/`), CSS (`static/css/`), and vanilla JavaScript (`static/js/`). Three pages: landing (`/`), research workspace (`/research`), video assistant (`/video`).
+1. **Input:** Accept a YouTube URL or local audio/video file.
+2. **Audio processing:** Extract and prepare audio for transcription.
+3. **Speech transcription:** Generate a transcript in the selected language using the configured transcription provider.
+4. **Summary and extraction:** Generate a summary and identify action items, decisions, and open questions when available.
+5. **RAG indexing:** Split transcript text into chunks, generate embeddings, and store them in ChromaDB.
+6. **Video Q&A:** Retrieve relevant transcript chunks and use them to answer user questions.
 
-**Flask Backend** — `app.py` serves HTML pages and exposes three API endpoints. Video module imports are lazy-loaded inside route handlers to avoid heavy dependencies at startup.
+### Multi-Agent Research workflow
 
-**Video Processing Layer** — Audio acquisition (`yt-dlp`, `pydub`), transcription (Whisper local or Sarvam cloud), summarization and extraction (Groq LLM), and RAG indexing (Chroma + HuggingFace embeddings).
-
-**Multi-Agent Research Layer** — Four-stage sequential pipeline orchestrated in `agents/pipeline.py`, using LangChain agents and LCEL chains powered by Google Gemini.
-
-**AI/LLM Integration** — Groq for video tasks (`openai/gpt-oss-120b`), Google Gemini for research tasks (`gemini-3.5-flash-lite`), Sarvam AI for Hinglish STT.
-
-**Tools and Utilities** — Tavily web search, BeautifulSoup URL scraping, Chroma vector store, HuggingFace sentence-transformers embeddings.
-
-**Data Storage** — Chroma vector database persisted to `vector_db/`; downloaded media in `downloads/`; video sessions (RAG chains) stored in an in-memory dictionary keyed by UUID.
+1. **Searching Agent:** Searches the web for relevant information and references.
+2. **Reading Agent:** Reads and extracts useful context from selected pages.
+3. **Writing Chain:** Synthesizes findings into a structured research report.
+4. **Critic Chain:** Reviews the report and provides an evaluation with feedback.
 
 ---
 
-## Project Directory Structure
+## 🧰 Technology Stack
 
-```
+| Category | Technologies |
+|---|---|
+| Language | Python |
+| Backend | Flask |
+| Frontend | HTML, CSS, JavaScript, Jinja2 |
+| LLM orchestration | LangChain |
+| Language models | Groq, Google Gemini |
+| Speech transcription | OpenAI Whisper, Sarvam AI |
+| Vector database | ChromaDB |
+| Embeddings | Hugging Face Sentence Transformers |
+| Web search | Tavily Search API |
+| Web extraction | BeautifulSoup |
+| Audio/video utilities | yt-dlp, Pydub, FFmpeg |
+| Configuration | python-dotenv |
+
+### AI services
+
+| Service | Role |
+|---|---|
+| Groq | Video summaries, insight extraction, and transcript-grounded Q&A |
+| Google Gemini | Research generation and Critic evaluation |
+| OpenAI Whisper | Speech transcription |
+| Sarvam AI | Hinglish speech transcription |
+| Tavily | Web search for research |
+
+*The available providers and model names depend on the project's current configuration and API access.*
+
+---
+
+## 📂 Project Structure
+
+```text
 Cognexa/
-├── app.py                              # Flask application entry point and API routes
-├── requirements.txt                    # Python dependencies
-├── .env                                # Environment variables (gitignored, contains API keys)
-├── .gitignore                          # Git ignore rules
-├── README.md                           # Project documentation
-│
-├── agents/                             # Multi-Agent Research System
-│   ├── __init__.py                     # Exports agents and chains
-│   ├── agents.py                       # Agent definitions: Search, Reader, Writer, Critic
-│   └── pipeline.py                     # Research pipeline orchestrator (4 sequential steps)
-│
-├── core/                               # AI Video Assistant core modules
-│   ├── extractor.py                    # Action items, decisions, questions extraction (Groq)
-│   ├── rag_engine.py                   # RAG chain building and Q&A (Groq + Chroma)
-│   ├── summarizer.py                   # Map-reduce summarization and title generation (Groq)
-│   ├── transcriber.py                  # Speech-to-text: Whisper (local) or Sarvam (cloud)
-│   └── vector_store.py                 # Chroma vector store for transcript embeddings
-│
-├── tools/                              # Research tools
-│   ├── __init__.py                     # Exports web_search and scrape_url
-│   └── tools.py                        # Tavily web_search + BeautifulSoup scrape_url LangChain tools
-│
-├── utils/                              # Video utilities
-│   └── audio_processor.py              # YouTube download, WAV conversion, audio chunking
-│
-├── templates/                          # Jinja2 HTML templates
-│   ├── base.html                       # Base layout with navbar, toast, footer
-│   ├── index.html                      # Landing page
-│   ├── research.html                   # Multi-Agent Research workspace
-│   ├── video_assistant.html            # AI Video Assistant workspace
-│   └── components/                     # Partial templates (navbar, footer, toast, video_chat)
-│
-├── static/                             # Static assets
-│   ├── assets/logo.svg                 # Application logo
-│   ├── css/                            # Stylesheets (style.css, video.css, research.css)
-│   └── js/                             # JavaScript (main.js, video.js, research.js)
-│
-├── downloads/                          # Downloaded/converted media files (gitignored, runtime)
-├── vector_db/                          # Chroma vector database (gitignored, runtime)
-└── docs/                               # Technical documentation
-    ├── architecture.md                 # System architecture diagram and description
-    └── agent-workflow.md               # Multi-agent workflow details
+├── agents/
+│   ├── agents.py
+│   └── pipeline.py
+├── core/
+│   ├── extractor.py
+│   ├── rag_engine.py
+│   ├── summarizer.py
+│   ├── transcriber.py
+│   └── vector_store.py
+├── tools/
+│   └── tools.py
+├── utils/
+│   └── audio_processor.py
+├── templates/
+│   ├── base.html
+│   ├── index.html
+│   ├── research.html
+│   ├── video_assistant.html
+│   └── components/
+├── static/
+│   ├── assets/
+│   ├── css/
+│   └── js/
+├── docs/
+│   └── screenshots/
+├── downloads/
+├── vector_db/
+├── app.py
+├── requirements.txt
+├── .env.example
+├── .gitignore
+└── README.md
 ```
+
+*Adjust this tree to match the exact files and folders in your checked-out repository.*
 
 ---
 
-## Installation and Setup
+## ⚙️ Installation and Setup
 
 ### 1. Clone the repository
 
@@ -240,261 +199,104 @@ git clone https://github.com/Shivamsoni1244/Cognexa-An-AI-Powered-Video-Assistan
 cd Cognexa-An-AI-Powered-Video-Assistance-and-Multi-Agent-Research-System
 ```
 
-### 2. Create a Python virtual environment
+### 2. Create and activate a virtual environment
+
+**Windows**
 
 ```bash
 python -m venv .venv
-```
-
-### 3. Activate the environment (Windows)
-
-```powershell
 .venv\Scripts\activate
 ```
 
-### 4. Activate the environment (Linux/macOS)
+**macOS / Linux**
 
 ```bash
+python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-### 5. Install requirements
+### 3. Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-> **Note:** `yt-dlp` and `pydub` require FFmpeg to be installed on your system. On Windows, the code defaults to `C:\ffmpeg\bin\ffmpeg.exe`. Set `FFMPEG_PATH` and `FFPROBE_PATH` environment variables if FFmpeg is installed elsewhere.
+### 4. Install FFmpeg
 
-### 6. Configure environment variables
+Install FFmpeg and ensure `ffmpeg` and `ffprobe` are available on your system PATH. Audio/video processing may fail if these executables cannot be found.
 
-Copy the example environment file and fill in your API keys:
+### 5. Configure environment variables
 
-```bash
-cp .env.example .env
+Create a `.env` file in the project root. Add the keys required by the providers enabled in your configuration.
+
+```env
+GROQ_API_KEY=your_groq_api_key
+GEMINI_API_KEY=your_gemini_api_key
+TAVILY_API_KEY=your_tavily_api_key
+SARVAM_API_KEY=your_sarvam_api_key
+
+# Optional: set these if your application configuration uses them
+WHISPER_MODEL=small
+FFMPEG_PATH=
+FFPROBE_PATH=
 ```
 
-Then edit `.env` with your actual API keys. Never commit `.env` to version control.
+Do not commit your real `.env` file or expose API keys in screenshots, source code, or public logs. Keep `.env` in `.gitignore`.
 
-### 7. Run the Flask application
+### 6. Run the application
+
+Use the project's configured entry point:
 
 ```bash
 python app.py
 ```
 
-The server starts on `http://0.0.0.0:5000`. Access:
+Then open the local URL printed by Flask in your terminal. If the app uses the default Flask port, it is typically:
 
-- Landing page: `http://localhost:5000/`
-- Multi-Agent Research: `http://localhost:5000/research`
-- AI Video Assistant: `http://localhost:5000/video`
-
----
-
-## Environment Variables
-
-Create a `.env` file based on the structure below. Variable names are verified against the source code. Replace placeholder values with your actual keys.
-
-### `.env.example`
-
-```env
-# ── AI Video Assistant ──
-GROQ_API_KEY=your_groq_api_key_here
-WHISPER_MODEL=small
-SARVAM_API_KEY=your_sarvam_api_key_here
-SARVAM_STT_MODEL=saaras:v2.5
-
-# ── Multi-Agent Research System ──
-TAVILY_API_KEY=your_tavily_api_key_here
-GEMINI_API_KEY=your_gemini_api_key_here
-
-# ── Optional: FFmpeg paths (Windows) ──
-# FFMPEG_PATH=C:\ffmpeg\bin\ffmpeg.exe
-# FFPROBE_PATH=C:\ffmpeg\bin\ffprobe.exe
+```text
+http://127.0.0.1:5000/
 ```
 
-| Variable | Purpose | Default | Required For |
-|----------|---------|---------|--------------|
-| `GROQ_API_KEY` | Groq API key | — | Video summarization, title, extraction, RAG Q&A |
-| `WHISPER_MODEL` | Whisper model size | `small` | English transcription |
-| `SARVAM_API_KEY` | Sarvam AI API key | — | Hinglish transcription |
-| `SARVAM_STT_MODEL` | Sarvam STT model | `saaras:v2.5` | Hinglish transcription |
-| `TAVILY_API_KEY` | Tavily Search API key | — | Research Search Agent |
-| `GEMINI_API_KEY` | Google Gemini API key | — | All research agents (Search, Reader, Writer, Critic) |
-| `FFMPEG_PATH` | FFmpeg binary path | `C:\ffmpeg\bin\ffmpeg.exe` | Audio conversion (Windows) |
-| `FFPROBE_PATH` | FFprobe binary path | `C:\ffmpeg\bin\ffprobe.exe` | Audio probing (Windows) |
+---
 
-**Security:** The `.env` file is listed in `.gitignore` and must never be committed to the repository. API keys shown above are placeholders only.
+## 🧪 Example Use Cases
+
+- **Learning:** Summarize lectures, tutorials, and educational videos.
+- **Meetings:** Extract decisions and action items from recordings.
+- **Research:** Explore a topic and generate a structured report with references.
+- **Knowledge retrieval:** Ask questions about a processed video's transcript.
+- **Technical exploration:** Investigate concepts and synthesize information from web sources.
 
 ---
 
-## Application Workflow
+## 🔮 Future Enhancements
 
-### AI Video Assistant Workflow
+Potential areas for further development:
 
-```
-User provides YouTube URL or uploads media file
-    │
-    ▼
-POST /api/video/analyze
-    │
-    ▼
-1. Audio Processing (utils/audio_processor.py)
-   - YouTube URL → yt-dlp download → WAV (192 kbps)
-   - Local file → pydub convert → WAV (mono, 16 kHz)
-   - Chunk into 10-minute segments
-   │
-   ▼
-2. Transcription (core/transcriber.py)
-   - English → local Whisper model
-   - Hinglish → Sarvam AI cloud API (25-second pieces)
-   │
-   ▼
-3. Title Generation (core/summarizer.py)
-   - Groq LLM generates title (max 8 words)
-   │
-   ▼
-4. Summarization (core/summarizer.py)
-   - Map-reduce over 3000-char chunks → bullet-point summary
-   │
-   ▼
-5. Insight Extraction (core/extractor.py)
-   - Action items (task, owner, deadline)
-   - Key decisions
-   - Open questions / follow-up topics
-   │
-   ▼
-6. RAG Indexing (core/rag_engine.py + core/vector_store.py)
-   - Chroma vector store with HuggingFace embeddings (all-MiniLM-L6-v2)
-   - Retriever (k=4) for transcript Q&A
-   │
-   ▼
-JSON response: session_id, title, transcript, summary, duration, insights
-    │
-    ▼
-User asks follow-up questions
-    │
-    ▼
-POST /api/video/chat  →  RAG chain answers from transcript context
-```
-
-**Optional vs Mandatory:** All eight steps execute as part of the analysis pipeline. Step 8 (RAG indexing) is required for the video chat feature but does not block the initial analysis response.
-
-### Multi-Agent Research Workflow
-
-```
-User provides research topic
-    │
-    ▼
-POST /api/research  →  Body: { "topic": "..." }
-    │
-    ▼
-Step 1: Search Agent (LangChain + Gemini + Tavily)
-   - Queries Tavily (max 5 results)
-   → state["search_results"]
-   │
-   ▼
-Step 2: Reader Agent (LangChain + Gemini + scrape_url)
-   - Scrapes most relevant URL from search results
-   → state["scraped_content"]
-   │
-   ▼
-Step 3: Writer Chain (LCEL + Gemini)
-   - Combines search + scraped content
-   - Generates structured report (Introduction, Key Findings, Conclusion, Sources)
-   → state["report"]
-   │
-   ▼
-Step 4: Critic Chain (LCEL + Gemini)
-   - Evaluates report: Score X/10, Strengths, Areas to Improve, Verdict
-   → state["feedback"]
-   │
-   ▼
-JSON response: topic, report, feedback, sources, search_results, scraped_content
-```
-
-The four stages execute **strictly sequentially**, not in parallel. There is no iterative revision loop — the critic evaluates but does not modify the report.
+- Export research reports and video insights to PDF or DOCX.
+- Add persistent user accounts and saved workspaces.
+- Support more transcription languages.
+- Add stronger source validation and citation verification.
+- Enable iterative report refinement based on Critic feedback.
+- Add support for additional document formats.
 
 ---
 
-## API Documentation
+## 👨‍💻 Developer
 
-All API endpoints are implemented in `app.py`. Request and response bodies are JSON unless noted.
+**Shivam Soni**
 
-### `GET /`
-
-| Property | Value |
-|----------|-------|
-| Purpose | Serve the landing page |
-| Request | None |
-| Response | HTML (`index.html`) |
-
-### `GET /research`
-
-| Property | Value |
-|----------|-------|
-| Purpose | Serve the Multi-Agent Research workspace |
-| Request | None |
-| Response | HTML (`research.html`) |
-
-### `GET /video`
-
-| Property | Value |
-|----------|-------|
-| Purpose | Serve the AI Video Assistant workspace |
-| Request | None |
-| Response | HTML (`video_assistant.html`) |
-
-### `POST /api/research`
-
-| Property | Value |
-|----------|-------|
-| Purpose | Run the multi-agent research pipeline |
-| Request Body | `{ "topic": "<research topic>" }` (topic must be ≥ 5 characters) |
-| Success Response | `200 OK` — `{ ok: true, topic, report, feedback, sources, search_results, scraped_content }` |
-| Error Response | `400` — missing or short topic; `500` — pipeline error |
-
-### `POST /api/video/analyze`
-
-| Property | Value |
-|----------|-------|
-| Purpose | Run the video processing pipeline |
-| Request Body (JSON) | `{ "source": "<youtube_url>", "language": "english" \| "hinglish" }` |
-| Request Body (Multipart) | `file=<uploaded file>`, `language=<lang>` |
-| Supported file types | `.mp4`, `.mov`, `.mkv`, `.avi`, `.webm`, `.wav`, `.mp3`, `.m4a` |
-| Success Response | `200 OK` — `{ ok: true, session_id, title, transcript, summary, duration, language, timings, action_items, key_decisions, open_questions }` |
-| Error Response | `400` — missing source, invalid file type; `500` — processing error |
-
-### `POST /api/video/chat`
-
-| Property | Value |
-|----------|-------|
-| Purpose | Ask a question about an analyzed video via RAG |
-| Request Body | `{ "session_id": "<from /api/video/analyze>", "question": "<user question>" }` |
-| Success Response | `200 OK` — `{ ok: true, answer }` |
-| Error Response | `400` — missing session_id or question; `404` — session not found; `500` — chat error |
+- GitHub: [@Shivamsoni1244](https://github.com/Shivamsoni1244)
+- Repository: [Cognexa – AI-Powered Video Assistance and Multi-Agent Research System](https://github.com/Shivamsoni1244/Cognexa-An-AI-Powered-Video-Assistance-and-Multi-Agent-Research-System)
 
 ---
 
-## Future Enhancements
+## 📜 License
 
-The following features are **not implemented** in the current codebase. They are listed as genuine improvement opportunities, distinguished from completed features.
-
-| Feature | Status | Notes |
-|---------|--------|-------|
-| PDF/Document upload and processing | Planned | No document processing exists in source code; `reportlab`/`fpdf2` are in requirements but unused |
-| Multi-language transcription beyond English/Hinglish | Planned | Only `english` and `hinglish` are supported in `core/transcriber.py` |
-| Persistent session storage across server restarts | Planned | `video_sessions` is an in-memory dict in `app.py` |
-| Iterative report revision based on critic feedback | Planned | Critic evaluates but does not trigger report revision |
-| Concurrent/parallel agent execution | Planned | Pipeline in `agents/pipeline.py` is strictly sequential |
-| User authentication and authorization | Planned | No auth system implemented |
-| Video/audio streaming playback in UI | Planned | Frontend displays results but does not embed media player |
-| Export research report to PDF/DOCX | Planned | `reportlab`/`fpdf2` are in requirements but not imported |
+Add a `LICENSE` file to the repository to specify the terms under which others may use, modify, and distribute this project.
 
 ---
 
-## Documentation
+⭐ If you find Cognexa interesting, consider starring the repository!
 
-- [`docs/architecture.md`](docs/architecture.md) — System architecture diagram and layer descriptions
-- [`docs/agent-workflow.md`](docs/agent-workflow.md) — Detailed multi-agent workflow, agent responsibilities, execution sequence, and feature status table
-
----
+**Built with Python, Generative AI, RAG, and Multi-Agent Intelligence.**
